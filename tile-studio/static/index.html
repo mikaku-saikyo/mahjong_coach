@@ -1,0 +1,48 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>牌のラベル付け | Tile Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10171e;color:#edf2f6;font:14px/1.55 "Yu Gothic UI",Meiryo,sans-serif}
+header,footer,.bar,.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}header,footer{padding:14px 2vw;border-bottom:1px solid #35414c}header b{font-size:19px;letter-spacing:1px;margin-right:14px}
+.accent{color:#60e5c1}small,footer,.muted{color:#abbcca}button,input,select,.button{font:inherit;color:inherit;border:1px solid #3f5261;border-radius:7px;background:#24303e;padding:7px 11px;max-width:100%}button,.button,select{cursor:pointer}button:hover,.button:hover{border-color:#64d9c4}button:disabled{opacity:.42;cursor:default}
+.primary{color:#0d3028;border:1px solid #63e6bd;background:#63e6bd;font-weight:bold}.push{margin-left:auto}
+main{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:18px;margin:16px 2vw}aside,.panel{background:#18232e;border:1px solid #31424f;border-radius:12px;padding:15px}
+h2{font-size:16px;margin:0 0 10px}.bar{margin-bottom:12px}.stage{position:relative;overflow:auto;background:#0d1218;max-height:58vh;border-radius:7px;border:1px solid #344353}
+#board{display:block;width:100%;touch-action:none;cursor:crosshair}#blank{padding:7vh 10px;text-align:center}
+#blank img{width:56px;border-radius:5px;box-shadow:0 4px #b2c2ce;margin:4px}
+#crop{width:90px;height:120px;border-radius:7px;background:#0e161c}#fields{flex:1;min-width:170px}#zone{width:100%;margin:6px 0}
+#palette{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin:12px 0}
+#palette button{padding:2px;font:12px monospace;background:transparent;border:2px solid transparent}
+#palette button.active{border-color:#63e6bd;background:#265349}#palette img{display:block;width:100%;border-radius:3px;margin-bottom:3px}
+#thumbs{display:flex;gap:5px;overflow:auto;padding:4px 1px 10px}
+#thumbs button{padding:4px;flex:none;border-bottom:3px solid #ffbe65;font-size:12px}
+#thumbs .ok{border-bottom-color:#55dbbc}#thumbs .sel{outline:2px solid white}#thumbs canvas{display:block;width:33px;height:45px;border-radius:2px}
+#msg{min-height:25px;color:#ffcf82;overflow-wrap:anywhere}#queue{max-width:260px}#group{width:150px}#stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(85px,1fr));gap:7px}#stats span{background:#202e3b;border-radius:6px;padding:6px}#stats img{width:23px;vertical-align:middle;border-radius:2px;margin-right:8px}summary{cursor:pointer;font-weight:bold;margin-bottom:10px}details{margin:0 2vw 20px}
+@media(max-width:960px){main{grid-template-columns:1fr}#palette{max-width:420px}.stage{max-height:65vh}}
+</style>
+<header><b><span class="accent">◩</span> TILE STUDIO</b>
+<label>牌譜名 <input id="group" value="game-001" maxlength="60"></label>
+<label class="button">画像を追加<input id="files" hidden multiple type="file" accept="image/png,image/jpeg,image/webp"></label>
+<small>Ctrl + V で貼り付け</small><span id="count" class="push"></span><button id="export">学習用に書き出す</button></header>
+<main><div class="panel">
+<div class="bar"><button id="prev">←</button><select id="queue" aria-label="画像一覧"></select><button id="next">→</button><button id="regroup">牌譜名を適用</button><span class="push"></span>
+<label>拡大 <select id="zoom"><option value="1">全体</option><option value="1.5">150%</option><option value="2">200%</option><option value="3">300%</option></select></label></div>
+<div class="stage" id="stage"><div id="blank"><img src="/tiles/6m.png" alt="六萬"><img src="/tiles/7m.png" alt="七萬"><img src="/tiles/5pr.png" alt="赤五筒"><h1>牌譜の画像をドロップ</h1><p class="muted">同じ対局には同じ牌譜名を使ってください。<br>画像と正解ラベルはこのPCに保存されます。</p><button id="demo">練習用の合成画像を開く</button></div>
+<canvas id="board" style="display:none"></canvas></div>
+<div class="row" style="margin:12px 0"><label>追加する枠 <select id="split"><option value="1">1枚</option><option value="13">横に13枚</option><option value="6">横に6枚</option><option value="-6">縦に6枚</option><option value="3">横に3枚</option><option value="-3">縦に3枚</option></select></label><button id="add">枠を追加</button><button id="undo">元に戻す</button><button id="del">選択枠を削除</button></div>
+<small>枠内をドラッグして移動、四隅でサイズ調整。枠のない場所をドラッグして追加。複数枠を重ねず、絵柄が見える牌面を囲みます。</small>
+<div id="thumbs"></div><div id="msg" role="status"></div>
+<div class="row"><span id="state"></span><button id="save" class="push">下書き保存</button><button id="finish" class="primary">画像を確認完了</button></div>
+</div>
+<aside><h2 id="heading">牌を選択</h2>
+<div class="row"><canvas id="crop" width="120" height="160"></canvas><div id="fields">
+<button id="ccw">↶ 左90°</button> <button id="cw">↷ 右90°</button>
+<select id="zone" aria-label="牌の場所"></select>
+<small>牌の上を真上にそろえてください。</small></div></div>
+<div id="palette"></div>
+<button id="confirm" class="primary" style="width:100%">この牌で確定して次へ　Enter</button>
+<p class="muted">絵柄を押すと正解を登録し、次の未確認枠へ進みます。黄は未確認、緑は確定済みです。</p>
+<small>← → で枠を選択　R で回転　Delete で削除<br>Ctrl + Z で元に戻す　Ctrl + S で保存</small>
+</aside></main>
+<details open class="panel"><summary>確認完了した牌の収集枚数</summary><div id="stats"></div></details>
+<footer>Tile Studio v2　・　仮判定は画像照合です。学習には確認済みの正解を使います。　・　Tiles by FluffyStuff (CC0)</footer>
+<script src="/app.js"></script></html>
